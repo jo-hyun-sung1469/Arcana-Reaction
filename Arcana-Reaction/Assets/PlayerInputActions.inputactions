@@ -1,6 +1,6 @@
 {
     "version": 1,
-    "name": "New Actions",
+    "name": "PlayerInputActions",
     "maps": [
         {
             "name": "mobile",
@@ -21,7 +21,7 @@
                 {
                     "name": "",
                     "id": "3e0aa201-3f69-49aa-b68a-933c59a7858b",
-                    "path": "<Pointer>/press",
+                    "path": "<Touchscreen>/Press",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
