@@ -13,7 +13,7 @@
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
-                    "initialStateCheck": false,
+                    "initialStateCheck": true,
                     "priority": 0
                 }
             ],
@@ -21,7 +21,7 @@
                 {
                     "name": "",
                     "id": "3e0aa201-3f69-49aa-b68a-933c59a7858b",
-                    "path": "<Touchscreen>/Press",
+                    "path": "<Pointer>/press",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
