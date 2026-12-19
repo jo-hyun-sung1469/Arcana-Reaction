@@ -253,6 +253,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d4c1ff274a38e2c418c796cd65766660, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CardClickIntercation
+  InfoUI: {fileID: 2207648892204634828}
   description: {fileID: 2348938104684155193}
   effectDescription: {fileID: 3875676082866399216}
   elementDescription: {fileID: 6448839465060625177}
