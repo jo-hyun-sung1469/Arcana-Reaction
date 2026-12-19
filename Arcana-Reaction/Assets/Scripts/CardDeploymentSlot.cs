@@ -5,7 +5,7 @@ using UnityEngine.UI;
 public class CardDeploymentSlot : MonoBehaviour
 {
     private Sprite _cardSprite;
-    private bool _isCreatedCard = false;
+    private bool _isCreatedCard = false;//풀에서 카드를 이미 가져왔는지에 대한 여부   
     private GameObject _childCardPrefab = null;//배치된건 없기에 null로 초기화
     private bool isDeployed = false;//카드가 배치되었는지 확인
     private bool isEnemyCardDeployed = false;//적군의 카드가 배치되었는지 여부 / 적군의 카드가 배치되어 있으면 상호작용 제한
