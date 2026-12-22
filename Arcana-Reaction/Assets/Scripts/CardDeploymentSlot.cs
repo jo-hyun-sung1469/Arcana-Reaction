@@ -1,47 +1,98 @@
 ﻿using UnityEngine;
-using UnityEngine.UI;
 
-[RequireComponent(typeof(BoxCollider2D))]//12/14~15
+[RequireComponent(typeof(BoxCollider2D))]
 public class CardDeploymentSlot : MonoBehaviour
 {
-    private Sprite _cardSprite;
-    private bool _isCreatedCard = false;//풀에서 카드를 이미 가져왔는지에 대한 여부   
-    private GameObject _childCardPrefab = null;//배치된건 없기에 null로 초기화
-    private bool isDeployed = false;//카드가 배치되었는지 확인
-    private bool isEnemyCardDeployed = false;//적군의 카드가 배치되었는지 여부 / 적군의 카드가 배치되어 있으면 상호작용 제한
+    private GameObject _childCardPrefab;
     public bool IsDeployed { get; set; }
     public bool IsEnemyCardDeployed { get; set; }
 
-    public void OnDeployCard(GameObject cardObject)
+    /// <summary>
+    /// 배치할 수 없으면 선택을 유지할 수 있도록 실패 여부를 반환한다.
+    /// </summary>
+    public bool TryDeployCard(GameObject cardObject)
     {
-        if(!_isCreatedCard){
-            _childCardPrefab = ObjectPooling.Instance.GetObject("Card");//카드 오브젝트를 풀에서 가져옴
-            _childCardPrefab.transform.SetParent(transform);//카드 오브젝트의 부모를 이 스크립트의 오브젝트로 만들고
-            _childCardPrefab.transform.localPosition = Vector3.zero;//위치는 (0, 0, 0)
-            _childCardPrefab.transform.localScale = Vector3.one;
-            _isCreatedCard = true;//중복 생성 제한 및 재사용을 위해서
-        }
-        
-        if (cardObject.TryGetComponent(out Card card) && _childCardPrefab.TryGetComponent(out Card cardPrefab))
+        //적의 카드가 배치 되었는지, 받아온 매개변수가 null이 아닌지, Card, SpriteRenderer 컴포넌트가 있는지, card.cardSo가 있는지 확인
+        if (IsEnemyCardDeployed || cardObject == null
+            || !cardObject.TryGetComponent(out Card card) || card.cardSo == null
+            || !cardObject.TryGetComponent(out SpriteRenderer sourceRenderer))
         {
-            cardPrefab.cardSo = card.cardSo;//_childCardPrefab의 cardSo필드를 cardObject의 cardSo필드로 변경
-            _childCardPrefab.GetComponent<SpriteRenderer>().sprite = cardPrefab.cardSo.sprite;//스프라이트는 cardSo에 있는 sprite로 변경
-            isDeployed = true;
+            return false;
         }
+
+        // SO에 이미지가 없는 기존 카드도 현재 보이는 이미지로 배치한다.
+        Sprite sprite = card.cardSo.sprite != null ? card.cardSo.sprite : sourceRenderer.sprite;
+        if (sprite == null || ObjectPooling.Instance == null)
+        {
+            return false;
+        }
+
+        if (_childCardPrefab == null)
+        {
+            GameObject pooledCard = ObjectPooling.Instance.GetObject("Card");
+            if (pooledCard == null)//풀에서도 못꺼낸다면
+            {
+                return false;
+            }
+
+            _childCardPrefab = pooledCard;
+        }
+
+        if (!_childCardPrefab.TryGetComponent(out Card deployedCard)//해당컴포넌트가 없다면 제거
+            || !_childCardPrefab.TryGetComponent(out SpriteRenderer deployedRenderer))
+        {
+            ClearSlot();
+            return false;
+        }
+
+        deployedCard.cardSo = card.cardSo;
+        deployedRenderer.sprite = sprite;
+        deployedRenderer.enabled = true;
+        deployedRenderer.sortingLayerID = sourceRenderer.sortingLayerID;
+        deployedRenderer.sortingOrder = sourceRenderer.sortingOrder;
+
+        Transform cardTransform = _childCardPrefab.transform;
+        cardTransform.SetParent(transform, false);
+        cardTransform.localPosition = Vector3.zero;
+        cardTransform.localRotation = Quaternion.identity;
+
+        if (transform is RectTransform slotRect)
+        {
+            // SpriteRenderer는 UI 크기를 상속하지 않으므로 슬롯 크기에 맞춰 환산한다.
+            Vector3 spriteSize = sprite.bounds.size;
+            cardTransform.localScale = new Vector3(
+                slotRect.rect.width / spriteSize.x,
+                slotRect.rect.height / spriteSize.y,
+                1f);
+        }
+        else
+        {
+            // 자기 스케일과 부모 스케일이 곱해진 값(lossyScale)끼리 나눠 원래 크기를 유지한다.
+            Vector3 sourceScale = cardObject.transform.lossyScale;
+            Vector3 parentScale = transform.lossyScale;
+            cardTransform.localScale = new Vector3(
+                sourceScale.x / parentScale.x,
+                sourceScale.y / parentScale.y,
+                sourceScale.z / parentScale.z);
+        }
+
+        IsDeployed = true;
+        return true;
     }
 
     public void ClearSlot()
     {
-        if (_isCreatedCard)
+        if (_childCardPrefab != null)
         {
+            _childCardPrefab.transform.SetParent(null, true);
             ObjectPooling.Instance.ReturnObject("Card", _childCardPrefab);
             _childCardPrefab = null;
-            _isCreatedCard = false;
-            isDeployed = false;
         }
+
+        IsDeployed = false;
     }
 
-    public void OnEnemyDeployCard() //적군용 카드 베치
+    public void OnEnemyDeployCard()
     {
         
     }

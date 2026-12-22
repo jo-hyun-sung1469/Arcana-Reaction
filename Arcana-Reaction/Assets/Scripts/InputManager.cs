@@ -1,62 +1,66 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Serialization;
 
 public class InputManager : MonoBehaviour
 {
     public static InputManager Instance { get; private set; }
-    public UIManager uiManager;
+    [FormerlySerializedAs("uiManager")]
+    [SerializeField] private UIManager _uiManager;
     private GameObject _selectedCard = null;
 
     private void Awake()
     {
         if (Instance != null && Instance != this)
         {
-            
             Destroy(gameObject);
             return;
         }
-        Instance = this;    
+        Instance = this;
         DontDestroyOnLoad(gameObject);
     }
 
 
     public void OnClick(InputAction.CallbackContext context)
     {
-        if (context.canceled)
+        if (!context.canceled || !(context.control.device is Pointer pointer))
         {
-            var pointer = (Pointer)context.control.device;
-            Vector3 screenPosition = pointer.position.ReadValue();
-            //Vector3 ray = Camera.main.ScreenToWorldPoint(context.ReadValue<Vector2>()); 오류
-            Vector3 ray = Camera.main.ScreenToWorldPoint(
-                new Vector3(screenPosition.x, screenPosition.y, 10f));
-            
-            RaycastHit2D hit = Physics2D.Raycast(ray, Vector2.zero, Mathf.Infinity,  LayerMask.GetMask("OverUI"));
-            if (hit.collider != null)
+            return;
+        }
+
+        Camera inputCamera = Camera.main;
+        if (inputCamera == null || _uiManager == null)
+        {
+            return;
+        }
+
+        // 깊이가 다른 카드와 슬롯을 고정 거리 대신 실제 Collider2D 위치로 검사한다.
+        Ray ray = inputCamera.ScreenPointToRay(pointer.position.ReadValue());
+        //Perspective 카메라로 Raycast는 z축의 위치가 달라지면 화면과 좌표가 달라짐(x,y축으로만 발사)
+        //GetRayIntersection은 화면안쪽으로 광선을 발사(z축으로)하기에 오브젝트가 다른 z축 위치에 있어도 문제 없음
+        RaycastHit2D hit = Physics2D.GetRayIntersection(ray, Mathf.Infinity, LayerMask.GetMask("OverUI"));
+        if (hit.collider != null)
+        {
+            if (hit.collider.CompareTag("Card") && hit.collider.TryGetComponent(out Card card)
+                && card.cardSo != null)
             {
-                if (hit.collider.CompareTag("Card") && hit.collider.TryGetComponent(out Card card))
-                {
-                    _selectedCard = card.gameObject;
-                    uiManager.CreateCardInfoUI(card.cardSo, (Vector2)ray);
-                }
-                else if (hit.collider.CompareTag("Deployable") 
-                    && hit.collider.TryGetComponent(out CardDeploymentSlot cardDeploymentSlot) 
-                    && _selectedCard != null)
-                {//Deployable태그를 달아야 하고 CardDeploymentSlot을 가져야 하고 선택되었던 카드가 있어야 함
-                    cardDeploymentSlot.OnDeployCard(_selectedCard);
-                    uiManager.ReturnInfoUI();
-                    _selectedCard = null;//배치되었으니 선택되었던 카드는 제거
-                }
+                _selectedCard = card.gameObject;
+                Vector3 hitPosition = new Vector3(hit.point.x, hit.point.y, hit.collider.transform.position.z);
+                _uiManager.CreateCardInfoUI(card.cardSo, hitPosition);
             }
-            else
+            else if (hit.collider.CompareTag("Deployable")
+                && hit.collider.TryGetComponent(out CardDeploymentSlot cardDeploymentSlot)
+                && _selectedCard != null
+                && cardDeploymentSlot.TryDeployCard(_selectedCard))
             {
-                if (_selectedCard != null)
-                {
-                    uiManager.ReturnInfoUI();//만약 다른 곳(카드나 배치공간이 아닌 배경 및 카드 사이 공간)을 클릭한다면 카드 정보 UI만 제거
-                    _selectedCard = null;//선택이 취소됨
-                }
+                _uiManager.ReturnInfoUI();
+                _selectedCard = null;
             }
         }
+        else if (_selectedCard != null)
+        {
+            _uiManager.ReturnInfoUI();
+            _selectedCard = null;
+        }
     }
-    
-    //추후 홀드시 들어서 옮길수 있는 기능도 추가
 }
