@@ -2,21 +2,40 @@
 
 public class UIManager : MonoBehaviour
 {
-    private GameObject infoUI;
+    private GameObject _infoUI;
     
     public void CreateCardInfoUI(CardSO cardSo, Vector2 position)
     {
-        if(infoUI == null)
-            infoUI = ObjectPooling.Instance.GetObject("UI");//카드 정보를 알려주는 UI가 없다면 풀에서 꺼내옴
-       
-        if(infoUI.TryGetComponent(out CardClickIntercation cardClickIntercation))
-            cardClickIntercation.ShowCardInfo(cardSo, position);
+        CreateCardInfoUI(cardSo, (Vector3)position);
+    }
+
+    public void CreateCardInfoUI(CardSO cardSo, Vector3 position)
+    {
+        if (cardSo == null || ObjectPooling.Instance == null)
+        {
+            return;
+        }
+
+        if (_infoUI == null)
+        {
+            _infoUI = ObjectPooling.Instance.GetObject("UI");
+        }
+
+        if (_infoUI != null && _infoUI.TryGetComponent(out CardClickInteraction cardClickInteraction))
+        {
+            cardClickInteraction.ShowCardInfo(cardSo, position);
+        }
     }
 
     public void ReturnInfoUI()
     {
-        ObjectPooling.Instance.ReturnObject("UI", infoUI);//없앨때 사용
-        infoUI = null;//없어서 오류
+        if (_infoUI == null)
+        {
+            return;
+        }
+
+        ObjectPooling.Instance.ReturnObject("UI", _infoUI);
+        _infoUI = null;
     }
 
     public void ShowWinUI()
