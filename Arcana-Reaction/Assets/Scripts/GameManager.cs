@@ -14,7 +14,7 @@ public class GameManager : MonoBehaviour//게임 진행 관련해서 작성
 
     private void Awake()
     {
-        if (instance == null)
+        if (instance != null)
         {
             Destroy(gameObject);
             return;
